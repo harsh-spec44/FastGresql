@@ -27,7 +27,7 @@ db_dependency = Annotated[Session, Depends(get_db)]
 
 @app.get("/questions/{question_id}")
 async def read_question(question_id:int, db:db_dependency):
-    result = db.query(models.questions).filter(models.questions.id == question_id).first
+    result = db.query(models.questions).filter(models.questions.id == question_id).first()
     if not result:
         raise HTTPException(status_code=404,
                             detail='Question is not found')
