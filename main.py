@@ -31,6 +31,7 @@ async def read_question(question_id:int, db:db_dependency):
     if not result:
         raise HTTPException(status_code=404,
                             detail='Question is not found')
+    return result
 
 @app.post("/questions/")
 async def create_questions(question: questionbase, db: db_dependency):
