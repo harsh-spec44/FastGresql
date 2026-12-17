@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, Depends
+from fastapi import FastAPI, status,  HTTPException, Depends
 from pydantic import BaseModel
 from typing import List, Annotated
 import models
@@ -6,6 +6,7 @@ from database import engine, SessionLocal
 from sqlalchemy.orm import Session
 
 app = FastAPI()
+
 models.Base.metadata.create_all(bind=engine)
 
 class choicebase(BaseModel):
@@ -25,23 +26,11 @@ def get_db():
 
 db_dependency = Annotated[Session, Depends(get_db)]
 
-@app.get("/questions/{question_id}")
-async def read_question(question_id:int, db:db_dependency):
+@app.get("/", status_code=status.HTTP_200_OK)
+async def user(user:None, db:db_dependency):
     result = db.query(models.questions).filter(models.questions.id == question_id).first()
-    if not result:
-        raise HTTPException(status_code=404,
-                            detail='Question is not found')
-    return result
+    if user is None:
+        raise HTTPException(status_code=401,
+                            detail='Authentication Failed')
+    return {"User":user}
 
-@app.post("/questions/")
-async def create_questions(question: questionbase, db: db_dependency):
-    db_question = models.questions(question_text=question.question_text)
-    db.add(db_question)
-    db.commit()
-    db.refresh(db_question)
-    for choice in question.choices:
-        db_choice = models.Choices(choice_text=choice.choice_text, 
-                                   is_correct = choice.is_correct, 
-                                   question_id= db_question.id)
-        db.add(db_choice)
-    db.commit()
