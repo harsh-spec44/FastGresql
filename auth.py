@@ -60,11 +60,14 @@ def create_user(
     }
 
 @router.post("/token", response_model=Token)
-async def login_for_access_token(
-# create a form  that we need to be able to successfully pass nay username and password
-                      form_data:Annotated[OAuth2PasswordRequestForm , Depends()],
-                      db:db_dependency):
-    
+def login_for_access_token(
+    form_data: Annotated[
+        OAuth2PasswordRequestForm,
+        Depends()
+    ],
+    db: db_dependency
+):
+
     user = authenticate_user(
         form_data.username,
         form_data.password,
@@ -72,9 +75,21 @@ async def login_for_access_token(
     )
 
     if not user:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
-                            detail='Couldnt find user.')
-    token= create_access_token(user.username, user.id, timedelta(minutes=20))
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect username or password"
+        )
+
+    token = create_access_token(
+        user.username,
+        user.id,
+        timedelta(minutes=20)
+    )
+
+    return {
+        "access_token": token,
+        "token_type": "bearer"
+    }
 
 def authenticate_user(username:str, password:str, db):
     user = db.query(Users).filter(Users.username==username).first()
