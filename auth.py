@@ -39,12 +39,25 @@ def get_db():
 db_dependency = Annotated[Session, Depends(get_db)]
 
 @router.post("/", status_code=status.HTTP_201_CREATED)
-async def create_user(db:db_dependency,
-                      create_user_request:CreateUserRequest):
+def create_user(
+    db: db_dependency,
+    create_user_request: CreateUserRequest
+):
     create_user_model = Users(
-        username= create_user_request.username,
-        hashed_password=bcrypt_context.hash(create_user_request.password),
+        username=create_user_request.username,
+        hashed_password=bcrypt_context.hash(
+            create_user_request.password
+        )
     )
+
+    db.add(create_user_model)
+    db.commit()
+    db.refresh(create_user_model)
+
+    return {
+        "id": create_user_model.id,
+        "username": create_user_model.username
+    }
 
 @router.post("/token", response_model=Token)
 async def login_for_access_token(
