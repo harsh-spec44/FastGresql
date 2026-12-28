@@ -84,11 +84,24 @@ def authenticate_user(username:str, password:str, db):
         return False
     return user
 
-def create_access_token(username:str, user_id:int, expires_delta:timedelta):
-    encode = {'sub':username,'id':user_id}
-    encode.update()+{'exp':expires}
-    expires = datetime.utcnow()+ expires_delta
-    return jwt.encode(encode, SECRET_KEY, algorithm=ALGORITHM)
+def create_access_token(
+    username: str,
+    user_id: int,
+    expires_delta: timedelta
+):
+    expires = datetime.utcnow() + expires_delta
+
+    encode = {
+        'sub': username,
+        'id': user_id,
+        'exp': expires
+    }
+
+    return jwt.encode(
+        encode,
+        SECRET_KEY,
+        algorithm=ALGORITHM
+    )
 
 async def get_current_user(token:Annotated[str, Depends(oauth2_bearer)]):
     try:
