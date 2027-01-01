@@ -39,19 +39,35 @@ def get_db():
 db_dependency = Annotated[Session, Depends(get_db)]
 
 @router.post("/", status_code=status.HTTP_201_CREATED)
-async def create_user(db:db_dependency,
-                      create_user_request:CreateUserRequest):
+def create_user(
+    db: db_dependency,
+    create_user_request: CreateUserRequest
+):
     create_user_model = Users(
-        username= create_user_request.username,
-        hashed_password=bcrypt_context.hash(create_user_request.password),
+        username=create_user_request.username,
+        hashed_password=bcrypt_context.hash(
+            create_user_request.password
+        )
     )
 
+    db.add(create_user_model)
+    db.commit()
+    db.refresh(create_user_model)
+
+    return {
+        "id": create_user_model.id,
+        "username": create_user_model.username
+    }
+
 @router.post("/token", response_model=Token)
-async def login_for_access_token(
-# create a form  that we need to be able to successfully pass nay username and password
-                      form_data:Annotated[OAuth2PasswordRequestForm , Depends()],
-                      db:db_dependency):
-    
+def login_for_access_token(
+    form_data: Annotated[
+        OAuth2PasswordRequestForm,
+        Depends()
+    ],
+    db: db_dependency
+):
+
     user = authenticate_user(
         form_data.username,
         form_data.password,
@@ -59,9 +75,21 @@ async def login_for_access_token(
     )
 
     if not user:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
-                            detail='Couldnt find user.')
-    token= create_access_token(user.username, user.id, timedelta(minutes=20))
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect username or password"
+        )
+
+    token = create_access_token(
+        user.username,
+        user.id,
+        timedelta(minutes=20)
+    )
+
+    return {
+        "access_token": token,
+        "token_type": "bearer"
+    }
 
 def authenticate_user(username:str, password:str, db):
     user = db.query(Users).filter(Users.username==username).first()
@@ -71,11 +99,24 @@ def authenticate_user(username:str, password:str, db):
         return False
     return user
 
-def create_access_token(username:str, user_id:int, expires_delta:timedelta):
-    encode = {'sub':username,'id':user_id}
-    encode.update()+{'exp':expires}
-    expires = datetime.utcnow()+ expires_delta
-    return jwt.encode(encode, SECRET_KEY, algorithm=ALGORITHM)
+def create_access_token(
+    username: str,
+    user_id: int,
+    expires_delta: timedelta
+):
+    expires = datetime.utcnow() + expires_delta
+
+    encode = {
+        'sub': username,
+        'id': user_id,
+        'exp': expires
+    }
+
+    return jwt.encode(
+        encode,
+        SECRET_KEY,
+        algorithm=ALGORITHM
+    )
 
 async def get_current_user(token:Annotated[str, Depends(oauth2_bearer)]):
     try:
