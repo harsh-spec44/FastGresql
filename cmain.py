@@ -55,4 +55,17 @@ class ItemService:
             results = await session.execute(statement)
             items = results.scalars().all()
             return items
-        
+
+# Dependency
+def get_db()-> AsyncSession:
+    db = AsyncSessionlocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+def get_item_service():
+    return ItemService()
+
+db_dependency = Annotated[Session, Depends(get_db)]
+item_service_dependency =Annotated[Session, Depends(get_item_service)]
