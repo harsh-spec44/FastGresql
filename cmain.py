@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException, Depends, BackgroundTasks
 from typing import Annotated, List
-from sqlmodel import Field, SQLModel, session
+from sqlmodel import Field, SQLModel, session, Session
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.future import select as async_select
 from sqlalchemy.orm import sessionmaker
@@ -34,4 +34,25 @@ class ItemRead(ItemBase):
     id: int
 
 # Service Layer
+class ItemService:
+    async def create_item(self, item:ItemCreate, db: Session)->Item:
+        db_item = Item(name=item.name, description=item.description)
+        db.add(db_item)
+        await db.commit()
+        await db.refresh(db_item)
+        return db_item
 
+    async def get_item(self, item_id:int, db:session):
+        async with db as session:
+            statement = async_select(Item).where(Item.id == item_id)
+            result = await session.execute(statement)
+            item = result.scalar()
+            return item
+
+    async def get_items(self, db:Session) -> List[Item]:
+        async with db as session:
+            statement = async_select(Item)
+            results = await session.execute(statement)
+            items = results.scalars().all()
+            return items
+        
